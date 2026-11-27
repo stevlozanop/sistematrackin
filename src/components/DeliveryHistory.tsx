@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, CheckCheck, History, MessageSquareWarning, Search, X } from "lucide-react";
+import { Check, History, MessageSquareWarning, Search, X } from "lucide-react";
 import { Card } from "@/components/ui";
 import { Kind } from "@/components/Kinds";
 import { DATA_EVENT } from "@/components/UploadCenter";
@@ -15,21 +15,21 @@ export type Delivery = {
 
 const n = (v: number) => Number(v ?? 0).toLocaleString("es-PE");
 
-/** Los dos checks, como en un chat: gris = falta · color = hecho */
-export function Checks({ first, second, obs }: { first: boolean; second: boolean; obs?: boolean }) {
+/**
+ * Los dos checks, como en WhatsApp: ✓ azul = el chofer entregó · ✓✓ azules juntos = el cliente también confirmó → Entregado.
+ * Al confirmarse, el segundo check entra y se une al primero. Si el cliente recibió con observación, los dos van en rojo.
+ */
+export function Checks({ first, second, obs, size = "md" }: { first: boolean; second: boolean; obs?: boolean; size?: "sm" | "md" }) {
   const both = first && second;
+  const one = first || second;
+  // Azul de «leído» cuando hay check; rojo si llegó con observación; ámbar si solo confirmó el cliente (falta el chofer)
+  const tone = obs && second ? "text-sb-late" : both || (first && !second) ? "text-[#2fa8e6]" : one ? "text-amber-500" : "text-sb-on-surface-variant opacity-30";
+  const h = size === "sm" ? "h-3.5 w-3.5" : "h-[18px] w-[18px]";
   return (
-    <span className={cn("inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-full",
-      both ? (obs ? "bg-sb-late-soft text-sb-late" : "bg-sb-primary-soft text-sb-primary")
-        : first || second ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" : "bg-sb-surface-container text-sb-on-surface-variant")}
-      title={`${first ? "✓ Entrega registrada por el transportista" : "Sin registro del transportista"} · ${second ? "✓ Recibido por el cliente" : "El cliente aún no confirma"}`}>
-      {both ? <CheckCheck className="h-4 w-4" strokeWidth={2.6} /> : (
-        // Falta uno: se ven los dos checks, el que falta en gris
-        <span className="relative h-4 w-5">
-          <Check className={cn("absolute left-0 top-0 h-4 w-4", first ? "" : "opacity-25")} strokeWidth={2.8} />
-          <Check className={cn("absolute left-[6px] top-0 h-4 w-4", second ? "" : "opacity-25")} strokeWidth={2.8} />
-        </span>
-      )}
+    <span className={cn("relative inline-flex shrink-0 items-center", size === "sm" ? "h-4 w-6" : "h-6 w-8", tone, both && "dc-done")}
+      aria-label={both ? (obs ? "Entregado con observación" : "Entregado: confirmaron el chofer y el cliente") : first ? "Entregó el chofer, falta el cliente" : second ? "Recibió el cliente, falta el chofer" : "Sin entregar"}>
+      <Check className={cn("absolute left-0", h)} strokeWidth={3} />
+      {both && <Check className={cn("dc-second absolute", size === "sm" ? "left-[5px]" : "left-[7px]", h)} strokeWidth={3} />}
     </span>
   );
 }
@@ -60,7 +60,6 @@ export function DeliveryHistory({ highlight, title = "Historial de entregas" }: 
   const received = (r: Delivery) => !!r.kind;
   const two = (r: Delivery) => r.carrier_check && received(r);
   const oneCount = (rows ?? []).filter((r) => !two(r)).length;
-  const noClient = (rows ?? []).filter((r) => !received(r)).length, noCarrier = (rows ?? []).filter((r) => received(r) && !r.carrier_check).length;
   const shown = (rows ?? []).filter((r) => only === "all" || (only === "two") === two(r));
 
   return (
@@ -70,8 +69,8 @@ export function DeliveryHistory({ highlight, title = "Historial de entregas" }: 
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold">{title}</h3>
           <p className="flex flex-wrap items-center gap-x-3 text-[11px] text-sb-on-surface-variant">
-            <span className="inline-flex items-center gap-1"><Check className="h-3 w-3 text-sb-primary" strokeWidth={3} /> el transportista entregó</span>
-            <span className="inline-flex items-center gap-1"><CheckCheck className="h-3 w-3 text-sb-primary" strokeWidth={3} /> el cliente confirmó que recibió</span>
+            <span className="inline-flex items-center gap-1"><Checks first second={false} size="sm" /> chofer</span>
+            <span className="inline-flex items-center gap-1"><Checks first second size="sm" /> cliente · entregado</span>
           </p>
         </div>
         <label className="relative w-full sm:w-72">
@@ -83,53 +82,43 @@ export function DeliveryHistory({ highlight, title = "Historial de entregas" }: 
       </div>
       <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
         <div className="flex rounded-full bg-sb-surface-container p-0.5">
-          {([["all", "Todas", rows?.length ?? 0], ["one", "Falta un check", oneCount], ["two", "Doble check", (rows?.length ?? 0) - oneCount]] as const).map(([k, l, c]) => (
+          {([["all", "Todas", rows?.length ?? 0], ["one", "Falta confirmar", oneCount], ["two", "Entregado", (rows?.length ?? 0) - oneCount]] as const).map(([k, l, c]) => (
             <button key={k} type="button" onClick={() => setOnly(k)} aria-pressed={only === k}
               className={cn("sb-pill flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold",
                 only === k ? "bg-sb-surface text-sb-on-surface shadow-sm" : "text-sb-on-surface-variant hover:text-sb-on-surface")}>
-              {k === "one" && <Check className="h-3 w-3" strokeWidth={3} />}{k === "two" && <CheckCheck className="h-3 w-3" strokeWidth={3} />}
+              {k === "one" && <Checks first second={false} size="sm" />}{k === "two" && <Checks first second size="sm" />}
               {l}<span className="tabular-nums opacity-60">{n(c)}</span>
             </button>
           ))}
         </div>
-        {oneCount > 0 && (
-          <span className="text-[11px] text-amber-600 dark:text-amber-400">
-            {[noClient ? `${n(noClient)} sin confirmar por el cliente` : "", noCarrier ? `${n(noCarrier)} sin el registro del transportista` : ""].filter(Boolean).join(" · ")}: sin doble check la entrega no está asegurada
-          </span>
-        )}
       </div>
       <div className="flex flex-col p-1.5">
         {!rows && <div className="m-2 h-16 animate-pulse rounded-xl bg-sb-surface-container-low" />}
         {rows && !shown.length && <p className="px-4 py-6 text-center text-xs text-sb-on-surface-variant">{q ? `Nada coincide con «${q}».` : only === "one" ? "Todas las entregas tienen doble check." : only === "two" ? "Ninguna entrega tiene los dos registros todavía." : "Todavía no hay entregas registradas."}</p>}
         {shown.map((h) => {
           const obs = h.kind === "observacion";
+          const done = two(h);
+          // El detalle (quién y cuándo) queda al pasar el mouse
+          const detail = [
+            h.carrier_check ? `✓ Entregó el chofer · ${fmtDate(h.delivered_on)}${h.driver ? ` · ${h.driver}` : ""}` : `Falta el registro del chofer${h.driver ? ` (${h.driver})` : ""}`,
+            received(h) ? `✓✓ Recibió el cliente · ${fmtDate(h.received_on)}${h.received_by ? ` · ${h.received_by}` : ""}` : "Falta que el cliente confirme",
+          ].join("\n");
           return (
-            <div key={h.guia} className={cn("flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors duration-700", highlight?.has(h.guia) && "bg-sb-primary-soft")}>
+            <div key={h.guia} title={detail} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-700", highlight?.has(h.guia) && "bg-sb-primary-soft")}>
               <Checks first={h.carrier_check} second={received(h)} obs={obs} />
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-mono text-sm font-semibold">{h.guia}</span>
-                  {two(h)
-                    ? <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", obs ? "bg-sb-late-soft text-sb-late" : "bg-sb-primary-soft text-sb-primary")}>{obs ? "Doble check · con observación" : "Doble check · entrega completa"}</span>
-                    : <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">{received(h) ? "Falta el registro del transportista" : "Falta que el cliente confirme"}</span>}
                   {(h.w2 > 0 || !h.w3) && <Kind v={h.w2} k="w2" />}{h.w3 > 0 && <Kind v={h.w3} k="w3" short />}
                 </p>
                 <p className="truncate text-[11px] text-sb-on-surface-variant">{h.dealer ?? "—"}{h.district ? ` · ${h.district}` : ""}</p>
-                <div className="mt-1.5 grid gap-1 text-[11px] sm:grid-cols-2">
-                  <span className={cn("flex items-start gap-1.5", !h.carrier_check && "text-sb-on-surface-variant")}>
-                    <Check className={cn("mt-px h-3.5 w-3.5 shrink-0", h.carrier_check ? "text-sb-primary" : "opacity-30")} strokeWidth={3} />
-                    <span className="min-w-0">{h.carrier_check ? <>Entregó el transportista · <b>{fmtDate(h.delivered_on)}</b>{h.driver ? ` · ${h.driver}` : ""}</> : <>El transportista aún no registra su entrega{h.driver ? ` (${h.driver})` : ""}</>}</span>
-                  </span>
-                  <span className={cn("flex items-start gap-1.5", !received(h) && "text-sb-on-surface-variant")}>
-                    <CheckCheck className={cn("mt-px h-3.5 w-3.5 shrink-0", received(h) ? (obs ? "text-sb-late" : "text-sb-primary") : "opacity-30")} strokeWidth={3} />
-                    <span className="min-w-0">{received(h) ? <>Recibió el cliente · <b>{fmtDate(h.received_on)}</b>{h.received_by ? ` · ${h.received_by}` : ""}</> : "El cliente aún no confirma lo recibido"}</span>
-                  </span>
-                </div>
                 {h.note && <p className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-sb-surface-container-low px-2 py-1 text-xs"><MessageSquareWarning className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sb-late" />{h.note}</p>}
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-semibold tabular-nums">{n(h.total)}</p>
-                <p className="text-[10px] text-sb-on-surface-variant">unid.</p>
+                <p className={cn("text-xs font-semibold", done ? (obs ? "text-sb-late" : "text-[#2fa8e6]") : h.carrier_check || received(h) ? "text-amber-600 dark:text-amber-400" : "text-sb-on-surface-variant")}>
+                  {done ? (obs ? "Con observación" : "Entregado") : received(h) ? "Falta el chofer" : h.carrier_check ? "Falta el cliente" : "Sin confirmar"}
+                </p>
+                <p className="text-[10px] tabular-nums text-sb-on-surface-variant">{n(h.total)} unid.</p>
               </div>
             </div>
           );
