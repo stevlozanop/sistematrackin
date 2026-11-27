@@ -59,7 +59,6 @@ export function StockAging({ rows }: { rows: AgingRow[] | null }) {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sb-primary-soft text-sb-primary"><Hourglass className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0 flex-1 basis-56">
           <h3 className="text-sm font-semibold">Stock por antigüedad</h3>
-          <p className="text-[11px] text-sb-on-surface-variant">Días de espera desde que arribó a Pucallpa hasta hoy, por nave y distrito: lo de la izquierda lleva más tiempo esperando consolidación</p>
         </div>
         {data && (
           <div className="flex w-full flex-wrap gap-2 text-[11px] lg:w-auto">

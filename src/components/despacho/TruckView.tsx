@@ -136,7 +136,6 @@ export function TruckView({ driver, plate, rows }: { driver: string; plate: stri
           );
         })}
       </div>
-      <p className="text-[10px] text-sb-on-surface-variant">Cada cuadro es una moto; los motokares (3W) ocupan dos. Un camión lleva {TRUCK.w2} motos o {TRUCK.w3} motokares. Lo entregado se ve con borde punteado.</p>
     </div>
   );
 }

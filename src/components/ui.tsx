@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import { TableLabels } from "@/components/TableLabels";
+import { Info } from "lucide-react";
 
 /**
  * Tarjeta del diseño suave: sin borde, muy redondeada y con una sombra casi invisible.
@@ -9,11 +10,24 @@ export const Card = ({ className, ...p }: React.ComponentProps<"div">) => (
   <div className={cn("sb-card rounded-[var(--sb-radius-card)] bg-sb-surface shadow-[var(--sb-shadow-card)]", /\bborder-(?!0\b)/.test(className ?? "") && "border", className)} {...p} />
 );
 
+/**
+ * Título de la pantalla. Solo el título a la vista, para que la pantalla no se llene de letras:
+ * la explicación (sub) sale en una burbuja al pasar el mouse por el título (o al enfocarlo con el teclado).
+ */
 export const PageTitle = ({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) => (
-  <div className="flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h2 className="sb-title text-[22px] font-semibold leading-tight tracking-[-0.02em]">{title}</h2>
-      {sub && <p className="sb-sub mt-1 max-w-3xl text-[12.5px] leading-relaxed text-sb-on-surface-variant">{sub}</p>}
+  <div className="relative z-40 flex flex-wrap items-end justify-between gap-3">
+    <div className="group relative">
+      <h2 tabIndex={sub ? 0 : undefined} aria-describedby={sub ? "page-title-help" : undefined}
+        className="sb-title flex items-center gap-2 text-[22px] font-semibold leading-tight tracking-[-0.02em] outline-none">
+        {title}
+        {sub && <Info aria-hidden className="h-4 w-4 shrink-0 text-sb-on-surface-variant opacity-40 transition-opacity group-hover:opacity-80" />}
+      </h2>
+      {sub && (
+        <p id="page-title-help" role="tooltip"
+          className="pointer-events-none invisible absolute left-0 top-full z-50 mt-2 w-max max-w-[min(26rem,calc(100vw-2rem))] translate-y-1 rounded-xl bg-sb-on-surface px-3 py-2 text-[12px] leading-snug text-sb-surface opacity-0 shadow-lg transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          {sub}
+        </p>
+      )}
     </div>
     {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
   </div>
