@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Download, MessageCircle, PackageCheck, Search, Store, Truck } from "lucide-react";
 import { Card, PageTitle, Pill } from "@/components/ui";
+import { RouteNoticeList } from "@/components/RouteNotices";
 import { StatGrid } from "@/components/StatCard";
 import { ServiceBadge, ServiceSplitBar } from "@/components/Service";
 import { cn } from "@/lib/cn";
@@ -77,6 +78,8 @@ export default function ClientSummary() {
         <a href="/api/report" className="sbf-chip flex items-center gap-1.5"><Download className="h-3.5 w-3.5" /> Descargar reporte</a>
       </PageTitle>
 
+      <RouteNoticeList />
+
       <StatGrid
         className="grid-cols-2 lg:grid-cols-5"
         items={[
@@ -138,7 +141,6 @@ export default function ClientSummary() {
         {/* Pedidos por mes */}
         <Card className="p-5">
           <h3 className="text-sm font-semibold">Tus pedidos por mes</h3>
-          <p className="mb-3 text-[11px] text-sb-on-surface-variant">Por mes de facturación: cuántos pediste, cuántos faltan llegar y cuántos llegaron a tiempo.</p>
           <div className="flex flex-col gap-2.5">
             {d.byMonth.length ? d.byMonth.map((m) => (
               <div key={m.ym} className="grid grid-cols-[3.5rem_1fr_6rem] items-center gap-3 text-xs">

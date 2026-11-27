@@ -261,3 +261,27 @@ export async function notifyNewUnits(created: number, actorId: number) {
 export async function notifySecurity(title: string, body: string) {
   await pushToUsers(await devIds(), { title, body, url: "/dev/security", tag: "seguridad" }, "seguridad");
 }
+
+/**
+ * Aviso del conductor durante el tránsito (falla, llanta, huaico…): a la empresa de transporte, al personal
+ * del consorcio de esas tiendas y a los clientes de cada guía del viaje, para que nadie tenga que llamar.
+ */
+export async function notifyRouteNote(dispatchIds: number[], msg: { kind: string; driver: string; note: string | null; delayDays: number; eta: string | null }) {
+  if (!dispatchIds.length) return;
+  const dealers = (await query<{ dealer_id: number }>(
+    "SELECT DISTINCT dealer_id FROM v_units WHERE dispatch_id IN (?) AND dealer_id IS NOT NULL AND d_entrega IS NULL", [dispatchIds])).map((r) => r.dealer_id);
+  // Consorcio: el de esas tiendas (o todos los lectores, si la empresa trabaja con uno solo)
+  const viewers = await ids(
+    `SELECT u.id FROM users u LEFT JOIN companies c ON c.id = u.company_id
+     WHERE u.role = 'viewer' AND u.${ACTIVE}
+       AND (c.id IS NULL OR c.kind <> 'client' OR c.id IN (SELECT company_id FROM dealers WHERE id IN (?)))`, [dealers]);
+  const clients = (await Promise.all(dealers.map(dealerUsers))).flat();
+  const delay = msg.delayDays > 0 ? ` · demora aprox. ${plural(msg.delayDays, "día", "días")}` : "";
+  const eta = msg.eta ? ` · llegada aprox. ${msg.eta.slice(8, 10)}/${msg.eta.slice(5, 7)}` : "";
+  await pushToUsers([...(await adminIds()), ...viewers, ...clients], {
+    title: `Aviso en ruta · ${msg.kind}`,
+    body: `${msg.driver}${delay}${eta}${msg.note ? `. ${msg.note.slice(0, 120)}` : ""}`,
+    url: "/avisos",
+    tag: `ruta-${dispatchIds[0]}`,
+  }, "ruta");
+}

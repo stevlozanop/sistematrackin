@@ -8,6 +8,7 @@ import { Receipt, Route, Sparkles, Activity, Bell, ChartColumn, Container, FileS
 import { cn } from "@/lib/cn";
 import { MobileNav } from "@/components/MobileNav";
 import { AlertBell } from "@/components/AlertBell";
+import { RouteNoticePill } from "@/components/RouteNotices";
 import { GuideModal } from "@/components/GuideModal";
 import { AssistantPanel } from "@/components/AssistantPanel";
 import { LogoBadge } from "@/components/CompanyLogo";
@@ -531,6 +532,7 @@ export function AppShell({ name, role, sites = ["PCL", "YUR"], fields = [], firs
                 <Sparkles className="h-4 w-4" />
               </button>
             )}
+            {role !== "dev" && <RouteNoticePill />}
             {role !== "dev" && <AlertBell href={role === "operator" ? "/my" : role === "dealer" ? "/portal" : "/alerts"} />}
             <Link href="/profile" title="Mi perfil" className="sb-pill sb-glass flex items-center gap-2 rounded-full bg-sb-surface px-3 py-1.5 shadow-[var(--sb-shadow-card)] transition-colors hover:bg-sb-surface-container">
               {own?.v ? (

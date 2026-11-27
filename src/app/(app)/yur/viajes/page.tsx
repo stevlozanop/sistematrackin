@@ -4,6 +4,7 @@ import { Card, PageTitle } from "@/components/ui";
 import { DATA_EVENT } from "@/components/UploadCenter";
 import { RoadScene, type RoadTruck } from "@/components/figures/road/RoadScene";
 import { TripCard, type Trip } from "@/components/yur/YurTrips";
+import { RouteNoticeList } from "@/components/RouteNotices";
 import { today } from "@/lib/workflow";
 import { ORIGIN, STATE_LABEL, pathBetween, townOf, tripPosition, type TripState } from "@/lib/yur-road";
 import { cn } from "@/lib/cn";
@@ -67,6 +68,8 @@ export default function YurViajesPage() {
           );
         })}
       </div>
+
+      <RouteNoticeList site="YUR" />
 
       <Card className="p-2 sm:p-3">
         <RoadScene trucks={trucks} selected={sel} onPick={pickTruck} path={sel ? path : []} stops={stopIds} enapu={data.enapu} />

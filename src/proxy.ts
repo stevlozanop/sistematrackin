@@ -6,7 +6,7 @@ import { verifySession } from "@/lib/auth";
  * - dealer: su portal, su perfil, la confirmación de recepción y el detalle de sus entregas.
  * - viewer (solo lectura, Honda): ve todo menos las pantallas de administración y de encargados.
  */
-const DEALER_PAGES = ["/portal", "/profile", "/recepcion", "/entregas"];
+const DEALER_PAGES = ["/portal", "/profile", "/recepcion", "/entregas", "/avisos"];
 const VIEWER_BLOCKED = ["/admins", "/companies", "/settings", "/dealers", "/my", "/portal", "/licencia"];
 const STAFF_BLOCKED = ["/portal"];
 /** The Iceberg Labs (dev): solo la consola de la plataforma, las empresas y su perfil. La operación es de Leyva. */

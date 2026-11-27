@@ -6,6 +6,7 @@ import { Button, toast } from "@heroui/react";
 import { Sheet } from "@/components/modal/Sheet";
 import { AlertTriangle, Bike, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Copy, Download, MessageCircle, PackageCheck, Search, Truck, X } from "lucide-react";
 import { Card, PageTitle, Pill } from "@/components/ui";
+import { RouteNoticeList } from "@/components/RouteNotices";
 import { StatGrid } from "@/components/StatCard";
 import { ServiceBadge } from "@/components/Service";
 import { ProcessRoute } from "@/components/ProcessRoute";
@@ -113,6 +114,8 @@ export default function PortalPage() {
         title={client}
         sub={`${stores.length} ${stores.length === 1 ? "tienda" : "tiendas"}${depts ? ` · ${depts}` : ""} · se actualiza solo cada 30 segundos`}
       />
+
+      <RouteNoticeList />
 
       {stores.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Tiendas">

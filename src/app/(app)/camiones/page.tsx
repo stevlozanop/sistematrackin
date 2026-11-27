@@ -6,6 +6,7 @@ import { Sheet } from "@/components/modal/Sheet";
 import { DATA_EVENT } from "@/components/UploadCenter";
 import { RoadScene, geoPoint, type RoadMap, type RoadTruck } from "@/components/figures/road/RoadScene";
 import { PclTripCard } from "@/components/despacho/PclTripCard";
+import { RouteNoticeList } from "@/components/RouteNotices";
 import { TruckView, type TruckRow } from "@/components/despacho/TruckView";
 import type { Trip } from "@/components/yur/YurTrips";
 import { today } from "@/lib/workflow";
@@ -101,6 +102,8 @@ export default function PclCamionesPage() {
           );
         })}
       </div>
+
+      <RouteNoticeList site="PCL" />
 
       <Card className="p-2 sm:p-3">
         <RoadScene map={PCL_MAP} hubTag="almacén" trucks={trucks} selected={sel} onPick={pickTruck} path={sel ? path : []} stops={stopIds} enapu={0} />

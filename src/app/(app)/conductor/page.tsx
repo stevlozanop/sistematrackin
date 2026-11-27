@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Button, toast } from "@heroui/react";
-import { Check, Inbox, Search, Truck } from "lucide-react";
+import { Check, Inbox, Search, TriangleAlert, Truck } from "lucide-react";
 import { Kind } from "@/components/Kinds";
 import { DeliveryHistory } from "@/components/DeliveryHistory";
 import { Card, PageTitle } from "@/components/ui";
@@ -13,6 +13,7 @@ import { today } from "@/lib/workflow";
 import { cn } from "@/lib/cn";
 import { TripCard, type Trip } from "@/components/yur/YurTrips";
 import { SoftSelect } from "@/components/SoftSelect";
+import { ReportRouteNote, RouteNoteCard, useRouteNotes } from "@/components/RouteNotices";
 
 /**
  * 6. Entrega · Conductor: escribe su nombre, ve las guías que lleva (en «Tránsito dealer»),
@@ -48,6 +49,8 @@ export default function ConductorPage() {
   // Yurimaguas: viajes del conductor con sus paradas (Llegué / Entregar parada por parada)
   const [trips, setTrips] = useState<{ canArrive: boolean; canDeliver: boolean; trips: Trip[] } | null>(null);
   const [openTrip, setOpenTrip] = useState<number | null>(null);
+  // Tránsito: avisos de demora que el conductor deja en su ruta (los ven la empresa, el consorcio y el cliente)
+  const [reporting, setReporting] = useState(false);
   useEffect(() => {
     const again = () => setReload((x) => x + 1);
     window.addEventListener(DATA_EVENT, again);
@@ -110,6 +113,9 @@ export default function ConductorPage() {
     setSel(new Set()); setReason(""); setReload((x) => x + 1);
   }
 
+  const own = useRouteNotes({ site: current ?? undefined, driver: searched || undefined });
+  const myNotes = searched ? own.notes ?? [] : [];
+
   if (!me) return <div className="p-6 text-sm text-sb-on-surface-variant">Cargando…</div>;
   if (!sites.length || !current) return <div className="p-6 text-sm text-sb-on-surface-variant">La entrega no es una etapa asignada a ti.</div>;
   const city = current === "PCL" ? "Pucallpa" : "Yurimaguas";
@@ -132,7 +138,6 @@ export default function ConductorPage() {
       {current === "YUR" && searched && trips && trips.trips.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4" /> Tu viaje · paradas en orden</h3>
-          <p className="-mt-1 text-[11px] text-sb-on-surface-variant">Al llegar a cada pueblo pulsa «Llegué»; al dejar las motos, «Entregar». Así la empresa ve dónde vas y el dealer recibe su aviso.</p>
           {trips.trips.map((t) => (
             <TripCard key={t.id} t={t} open={openTrip === t.id} onToggle={() => setOpenTrip(openTrip === t.id ? null : t.id)}
               canArrive={trips.canArrive} canDeliver={trips.canDeliver} onChanged={() => setReload((x) => x + 1)} />
@@ -141,9 +146,19 @@ export default function ConductorPage() {
       )}
 
       <Card className="overflow-hidden">
-        <div className="border-b border-sb-outline-variant/40 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-sb-outline-variant/40 px-4 py-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Truck className="h-4 w-4" /> Lo que llevas en el camión</h3>
+          {searched && !!rows?.length && canDeliver && (
+            <Button variant="secondary" size="sm" className="ml-auto rounded-full border border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-200" onPress={() => setReporting(true)}>
+              <TriangleAlert className="h-3.5 w-3.5" /> Informar demora en ruta
+            </Button>
+          )}
         </div>
+        {myNotes.length > 0 && (
+          <div className="flex flex-col gap-2 border-b border-sb-outline-variant/40 px-4 py-3">
+            {myNotes.slice(0, 3).map((x) => <RouteNoteCard key={x.id} n={x} compact />)}
+          </div>
+        )}
         <div className="grid gap-4 p-4 lg:grid-cols-[1fr_17rem]">
           <div className="flex min-w-0 flex-col gap-3">
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSel(new Set()); setRows(null); setSearched(name.trim()); }}>
@@ -253,6 +268,7 @@ export default function ConductorPage() {
       </Card>
       {/* Lo ya entregado: ✓ tu entrega · ✓✓ el cliente confirmó. Con un solo check, pide al cliente que registre lo recibido */}
       <DeliveryHistory title="Tus entregas · doble check" />
+      <ReportRouteNote site={current} driver={searched} open={reporting} onClose={() => setReporting(false)} onSent={own.reload} />
     </div>
   );
 }
