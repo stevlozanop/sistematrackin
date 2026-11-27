@@ -122,7 +122,12 @@ export default function MyWorkPage() {
 
   return (
     <div className="flex flex-col gap-4 pb-28">
-      <PageTitle title={`Hola, ${me.name.split(" ")[0]}`} sub={`${area && area.id !== "CUSTOM" ? area.label : "Encargado"}${me.carrier ? ` · ${me.carrier}` : ""}`} />
+      {/* Perfil a la vista: el área de la persona (lo que le toca hacer) */}
+      <PageTitle title={`Hola, ${me.name.split(" ")[0]}`} sub="Tu trabajo de hoy: tus etapas, lo que te falta registrar y lo más urgente primero.">
+        <span className="rounded-full bg-sb-primary-soft px-3 py-1 text-xs font-semibold text-sb-primary">
+          {area && area.id !== "CUSTOM" ? area.label : "Encargado"}{me.carrier ? ` · ${me.carrier}` : ""}
+        </span>
+      </PageTitle>
 
       {!me.pending.length ? (
         <Card className="p-6 text-sm text-sb-on-surface-variant">Todavía no tienes etapas asignadas. Pide a tu supervisor que te asigne tu área.</Card>
@@ -154,11 +159,8 @@ export default function MyWorkPage() {
           </div>
 
           {me.canImport && (
-            <Card className="p-4">
-              <p className="mb-2 text-xs text-sb-on-surface-variant">
-                <b className="text-sb-on-surface">Carga masiva con Excel:</b> descarga la plantilla (ya trae tus unidades pendientes), escribe la fecha en la columna de tu etapa y súbela.
-                Antes de guardar verás cuáles se registran y cuáles no.
-              </p>
+            <Card className="flex flex-wrap items-center gap-3 p-4" title="Descarga la plantilla (ya trae tus unidades pendientes), escribe la fecha en la columna de tu etapa y súbela. Antes de guardar verás cuáles se registran y cuáles no.">
+              <b className="text-xs">Excel</b>
               <StageImport stages={me.pending.map(({ site, field }) => ({ site, field }))} />
             </Card>
           )}
@@ -176,18 +178,11 @@ export default function MyWorkPage() {
             </Card>
           ))}
 
-          <Card className="flex flex-col gap-2 p-4 text-xs text-sb-on-surface-variant sm:flex-row sm:items-center sm:gap-6">
-            <b className="text-sb-on-surface">Cómo registrar:</b>
-            <span>1. Marca las unidades que ya pasaron por esta etapa.</span>
-            <span>2. Elige la fecha{needsCarrier ? " y la empresa de transporte" : ""}.</span>
-            <span>3. Presiona <b>Registrar</b>. La fecha queda guardada y no se puede cambiar; si te equivocas, avisa a tu supervisor.</span>
-          </Card>
-
           {stage && (
             <Card className="overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sb-outline-variant/40 px-4 py-3">
                 <div>
-                  <h3 className="text-sm font-semibold">Por registrar: {stageLabel(stage.site, stage.field)}</h3>
+                  <h3 className="text-sm font-semibold" title={`Marca las unidades que ya pasaron por esta etapa, elige la fecha${needsCarrier ? " y la empresa de transporte" : ""} y presiona Registrar. Si te equivocas, tu supervisor lo corrige.`}>Por registrar: {stageLabel(stage.site, stage.field)}</h3>
                   <p className="text-[11px] text-sb-on-surface-variant/70">{total.toLocaleString()} unidades · primero las más urgentes</p>
                 </div>
                 <label className="sbf-search sm:w-80">
