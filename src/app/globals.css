@@ -988,7 +988,6 @@ html[data-look="workice"] :is(.modal__dialog, .drawer__dialog) button[aria-press
 
 /* ===== Liquid Glass en TODOS los estilos (cada uno conserva sus colores y su forma) =====
    1) Los botones de arriba (guía, avisos, perfil) juntos en una sola cápsula de vidrio flotante.
-   2) Vidrio vivo: al pasar, un brillo recorre el botón; al tocar, se hunde un poco (sin recortar su contenido).
    3) Íconos de un solo color en la barra y en los encabezados de las tarjetas (el color, solo donde significa algo).
    4) Esquinas concéntricas: lo de adentro sigue la curva de su tarjeta. 5) Borde de luz arriba en las tarjetas (claro). */
 :root { --lg-edge: inset 0 1px 0 rgb(255 255 255 / .7); }
@@ -1002,19 +1001,6 @@ html:not([data-look="workice"]):not([data-look="lumina"]) .sb-shell > div.flex-1
 html:not([data-look="workice"]):not([data-look="lumina"]) .sb-shell > div.flex-1 > header > div:last-child .sb-glass {
   background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none;
 }
-/* 2 · brillo que recorre el botón (dentro de su propia forma) y hundido al tocar */
-:is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary):not(.absolute):not(.fixed):not(.sticky) { position: relative; }
-:is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary)::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .42) 50%, transparent 60%) no-repeat;
-  background-size: 260% 100%; background-position: 130% 0; transition: background-position .7s var(--sb-ease), opacity .2s;
-}
-html.dark :is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary)::after {
-  background-image: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .14) 50%, transparent 60%);
-}
-:is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary):not(:disabled):hover::after { opacity: 1; background-position: -30% 0; }
-:is(.sb-glass, .button--secondary, .button--primary):not(:disabled):active { transform: scale(.96); transition: transform .12s; }
-@media (prefers-reduced-motion: reduce) { :is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary)::after { display: none; } }
 /* 3 · íconos de un solo color */
 .sb-shell > div.flex-1 > header svg { color: var(--sb-on-surface); opacity: .82; }
 html:not([data-look="workice"]) main .sb-card span.grid.h-9.w-9.rounded-xl.bg-sb-primary-soft {
@@ -1060,7 +1046,6 @@ html:not(.dark):not([data-look="minimalice"]):not([data-look="workice"]) .sb-car
   html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   a, button, [role="button"], label, summary { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; }
-  :is(.sb-pill, .sb-pill-sm, .sb-pill-xs, .sb-glass, .button--secondary, .button--primary)::after { display: none; }
   main :is(a, button):not(:disabled):active { opacity: .72; transition: opacity 0s; }
   main .sb-card a:active, main a.sb-card:active { transform: scale(.985); transition: transform .1s; }
   .button { min-height: 40px; }
