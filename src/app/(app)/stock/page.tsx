@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { Kind, KindText, W2, W3 } from "@/components/Kinds";
 import { districtCompare, trucks, zoneOf } from "@/lib/zones";
 import { StockAging, type AgingRow } from "@/components/stock/StockAging";
+import { Fold } from "@/components/Fold";
 
 /**
  * Stock en almacén (entre el paso 4 y el 5): todo lo que ingresó al almacén y aún no se despacha, por guía.
@@ -321,8 +322,13 @@ export default function StockPage() {
         </div>
       </Card>
 
-      {/* El mismo stock por antigüedad: días de espera desde el arribo, por nave y distrito */}
-      <StockAging rows={aging} />
+      {/* El mismo stock por antigüedad (días de espera desde el arribo, por nave y distrito), plegado para no saturar */}
+      <Fold id="stock-antiguedad" title="Stock por antigüedad" summary={(() => {
+        const first = (aging ?? []).map((r) => r.arribo).filter(Boolean).sort()[0];
+        return first ? `La carga más antigua lleva ${daysBetween(parseISO(String(first).slice(0, 10)), todayLima())} días esperando` : "Cuántos días lleva cada carga esperando, por nave y distrito";
+      })()}>
+        <div className="p-3"><StockAging rows={aging} /></div>
+      </Fold>
 
       {/* Barra para armar el despacho con lo marcado */}
       {chosen.length > 0 && (

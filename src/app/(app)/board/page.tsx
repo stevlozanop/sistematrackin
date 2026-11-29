@@ -6,6 +6,7 @@ import { ChevronRight, MapPinned } from "lucide-react";
 import { Sheet } from "@/components/modal/Sheet";
 import { DATA_EVENT } from "@/components/UploadCenter";
 import { Card, PageTitle } from "@/components/ui";
+import { Fold } from "@/components/Fold";
 import { cn } from "@/lib/cn";
 import { townOf } from "@/lib/yur-road";
 import { MONTHS, SITE_INFO, STATUS_LABEL, STATUS_SHORT, type Site, type Status } from "@/lib/hsp";
@@ -542,19 +543,25 @@ export default function Board() {
         </Card>
       </div>
 
-      <Card className="flex flex-col gap-2 p-4">
-        <h3 className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-sb-on-surface-variant">Promedio de días de demora (unidades fuera de tiempo)</h3>
-        <Legend items={routeLegend} />
-        <LineChart series={view.delay} max={view.maxDelay} unit="d" height={200} width={1300} />
-      </Card>
+      {/* El detalle, plegado: se abre cuando se necesita (así el tablero no satura) */}
+      <Fold id="board-demora" title="Días de demora" summary="Promedio de días de atraso de las unidades fuera de tiempo, por ruta y mes">
+        <div className="flex flex-col gap-2 p-4">
+          <Legend items={routeLegend} />
+          <LineChart series={view.delay} max={view.maxDelay} unit="d" height={200} width={1300} />
+        </div>
+      </Fold>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        {ROUTES.map((s) => <Reasons key={s} site={s} rows={view.reasons.filter((r) => r.site === s)} colorOf={view.colorOf} onPick={setAsk} />)}
-      </div>
+      <Fold id="board-motivos" title="Motivos de demora por mes" summary="Qué causó cada atraso, mes a mes, en cada ruta">
+        <div className="grid gap-4 p-3 xl:grid-cols-2">
+          {ROUTES.map((s) => <Reasons key={s} site={s} rows={view.reasons.filter((r) => r.site === s)} colorOf={view.colorOf} onPick={setAsk} />)}
+        </div>
+      </Fold>
 
-      <div className="grid gap-4">
-        {ROUTES.map((s) => <Transit key={`${s}-${data.year}`} site={s} rows={data.transit.filter((r) => r.site === s)} onPick={setAsk} />)}
-      </div>
+      <Fold id="board-transito" title="Unidades por estado" summary="Cuántas hay en cada etapa, a tiempo y fuera de tiempo, por mes">
+        <div className="grid gap-4 p-3">
+          {ROUTES.map((s) => <Transit key={`${s}-${data.year}`} site={s} rows={data.transit.filter((r) => r.site === s)} onPick={setAsk} />)}
+        </div>
+      </Fold>
 
       <DetailModal key={ask ? JSON.stringify(ask) : "none"} ask={ask} year={data.year} onClose={() => setAsk(null)} />
     </div>

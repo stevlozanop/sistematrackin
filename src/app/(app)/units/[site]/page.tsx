@@ -13,6 +13,7 @@ import { humanDate } from "@/lib/dates";
 import type { Key, Selection, SortDescriptor } from "@heroui/react";
 import { Bike, CalendarDays, Check as CheckIcon, Copy, FileStack, Layers, Map as MapIcon, MessageSquareWarning, Table2, ChevronLeft, ChevronRight, History, Lock, MoreHorizontal, Search, SlidersHorizontal, X } from "lucide-react";
 import { Card, PageTitle } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { Check } from "@/components/Check";
 import { DATA_EVENT } from "@/components/UploadCenter";
 import { ProcessRoute } from "@/components/ProcessRoute";
@@ -228,11 +229,13 @@ export default function SitePage({ params, searchParams }: {
   const [rows, setRows] = useState<Unit[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [moreFilters, setMoreFilters] = useState(false);
   const [meta, setMeta] = useState<Meta>({ dealers: [], zones: [], years: [], reasons: [] });
   const [f, setF] = useState(() =>
     Object.fromEntries(FILTER_KEYS.map((k) => [k, typeof sp[k] === "string" ? (sp[k] as string) : ""])) as Record<(typeof FILTER_KEYS)[number], string>,
   );
   const [qInput, setQInput] = useState(f.q);
+  const extraActive = !!(f.year || f.month || f.reason || f.service || f.alert || f.pending);
   const [page, setPage] = useState(1);
   // Por defecto, «Últimos cambios»: arriba lo que se acaba de registrar
   const RECENT: SortDescriptor = { column: "recent", direction: "descending" };
@@ -441,6 +444,8 @@ export default function SitePage({ params, searchParams }: {
         <Filter label="Todos los dealers" className="lg:w-64" value={f.dealer} onChange={(v) => setFilter("dealer", v)} options={meta.dealers.map((d) => ({ id: d, label: d }))} />
         <Filter label={`${info.zoneLabel}: todos`} className="lg:w-52" value={f.zone} onChange={(v) => setFilter("zone", v)} options={meta.zones.map((d) => ({ id: d, label: d }))} />
         <Filter label="Nave: todas" className="lg:w-44" value={f.nave} onChange={(v) => setFilter("nave", v)} options={(meta.naves ?? []).map((n) => ({ id: n, label: n }))} />
+        {/* En PC solo los 3 filtros más usados; el resto en «Más filtros» (siempre visible si alguno está activo) */}
+        <div className={cn("contents", !(moreFilters || extraActive) && "lg:hidden")}>
         <Filter label="Año: todos" className="lg:w-36" value={f.year} onChange={(v) => setFilter("year", v)} options={meta.years.map((y) => ({ id: String(y), label: String(y) }))} />
         <Filter label="Mes: todos" className="lg:w-40" value={f.month} onChange={(v) => setFilter("month", v)} options={MONTHS.map((m, i) => ({ id: String(i + 1), label: m }))} />
         <Filter label="Motivo: todos" className="lg:w-56" value={f.reason} onChange={(v) => setFilter("reason", v)} options={[{ id: "__none", label: "Sin motivo" }, ...reasons.map((r) => ({ id: r, label: r }))]} />
@@ -450,6 +455,12 @@ export default function SitePage({ params, searchParams }: {
         ]} />
         {seesAllUnits && (
           <Filter label="Esperando etapa: todas" className="lg:w-60" value={f.pending} onChange={(v) => setFilter("pending", v)} options={info.dates.map((d) => ({ id: d.key, label: `Esperando ${stageLabel(site, d.key)}` }))} />
+        )}
+        </div>
+        {!extraActive && (
+          <button type="button" className={cn("sbf-chip hidden items-center gap-1.5 lg:flex", moreFilters && "active")} onClick={() => setMoreFilters((v) => !v)}>
+            <SlidersHorizontal className="h-3.5 w-3.5" />{moreFilters ? "Menos filtros" : "Más filtros"}
+          </button>
         )}
         {Object.entries(f).some(([k, v]) => v && k !== "q" && k !== "status" && k !== "mine") && (
           <button className="sbf-chip" onClick={() => { setF((p) => ({ ...p, dealer: "", zone: "", year: "", month: "", reason: "", service: "", pending: "", alert: "", nave: "" })); setPage(1); }}>Quitar filtros ✕</button>

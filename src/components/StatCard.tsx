@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export type Stat = { label: string; value: React.ReactNode; icon: LucideIcon; onClick?: () => void; active?: boolean };
+export type Stat = { label: string; value: React.ReactNode; icon: LucideIcon; onClick?: () => void; active?: boolean; hint?: React.ReactNode };
 
 /**
  * Réplica de «Metrics Grid» del dashboard de docentes de EduconectaV2
@@ -28,6 +28,7 @@ export function StatGrid({ items, className }: { items: Stat[]; className?: stri
             <div>
               <p className="text-[10px] font-medium uppercase tracking-wider text-sb-on-surface-variant/50">{m.label}</p>
               <p className="mt-0.5 text-xl font-bold tracking-tight text-sb-on-surface">{m.value}</p>
+              {m.hint && <p className="mt-0.5 text-[11px] text-sb-on-surface-variant">{m.hint}</p>}
             </div>
           </div>
         );

@@ -3,11 +3,12 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { XScroll } from "@/components/XScroll";
 import Link from "next/link";
 import { ListBox, Select } from "@heroui/react";
-import { CheckCircle2, Clock, Download, Gauge, Ship, Target, Truck } from "lucide-react";
+import { Clock, Download, Gauge, Ship, Target } from "lucide-react";
 import { Card, PageTitle } from "@/components/ui";
 import { StatGrid } from "@/components/StatCard";
 import { ProcessRouteTabs } from "@/components/ProcessRoute";
 import { MonthClosing } from "@/components/MonthClosing";
+import { Fold } from "@/components/Fold";
 import { AnimatedNumber, SERVICE_STYLE, ServiceBadge, ServiceSplitBar } from "@/components/Service";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/cn";
@@ -189,9 +190,19 @@ export default function DashboardPage() {
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
+  // Lo que más pesa en los motivos de demora (para el resumen de una línea)
+  const topReason = (site: Site) => {
+    const list = data.reasons.filter((r) => r.site === site);
+    const sum = list.reduce((t, r) => t + r.n, 0);
+    const top = [...list].sort((a, b) => b.n - a.n)[0];
+    return top ? `${site}: ${top.reason ?? "sin motivo"} (${pct(top.n, sum)}%)` : `${site}: sin demoras`;
+  };
+  const hspOk = hspPct !== null && hspPct >= data.target;
+  const delivered = tot(all, (c) => c.status === "ENTREGADO");
+
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle title="Dashboard · Nivel de servicio HSP" sub="Igual que la hoja TABLA del HSP-OFICIAL. A tiempo = entregado (o aún en camino) hasta la fecha estimada.">
+      <PageTitle title="Dashboard" sub="Cómo va el año: unidades entregadas a tiempo (o aún en camino) hasta su fecha estimada, igual que la hoja TABLA del HSP-OFICIAL. Abre cada sección para ver el detalle.">
         {/* Reporte de estados en Excel: el que Leyva le pasa a Honda (o Honda descarga con su usuario) */}
         <a href="/api/report" className="sbf-chip flex items-center gap-1.5" title="Resumen por mes y estado, unidades sin entregar (FIFO) y por cliente">
           <Download className="h-3.5 w-3.5" /> Descargar reporte
@@ -206,15 +217,14 @@ export default function DashboardPage() {
         </Select>
       </PageTitle>
 
+      {/* Lo esencial en 4 números */}
       <StatGrid
-        className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6"
+        className="grid-cols-2 xl:grid-cols-4"
         items={[
-          { label: `Unidades ${data.year}`, value: tot(all).toLocaleString(), icon: Ship },
-          { label: "Entregadas", value: tot(all, (c) => c.status === "ENTREGADO").toLocaleString(), icon: CheckCircle2 },
-          { label: "En proceso", value: tot(all, (c) => c.status !== "ENTREGADO").toLocaleString(), icon: Truck },
-          { label: "PCL a tiempo", value: fmtPct(pclPct), icon: Clock },
-          { label: "YUR a tiempo", value: fmtPct(yurPct), icon: Clock },
-          { label: `HSP a tiempo · meta ${data.target}%`, value: fmtPct(hspPct), icon: hspPct !== null && hspPct >= data.target ? Target : Gauge },
+          { label: `Unidades ${data.year}`, value: tot(all).toLocaleString(), hint: `${delivered.toLocaleString()} entregadas · ${(tot(all) - delivered).toLocaleString()} en camino`, icon: Ship },
+          { label: `A tiempo · meta ${data.target}%`, value: fmtPct(hspPct), hint: hspPct === null ? "Sin datos" : hspOk ? "Cumple la meta" : `Faltan ${data.target - hspPct} puntos`, icon: hspOk ? Target : Gauge },
+          { label: "Pucallpa a tiempo", value: fmtPct(pclPct), hint: `${tot(data.pcl).toLocaleString()} unidades`, icon: Clock },
+          { label: "Yurimaguas a tiempo", value: fmtPct(yurPct), hint: `${tot(data.yur).toLocaleString()} unidades`, icon: Clock },
         ]}
       />
 
@@ -225,33 +235,42 @@ export default function DashboardPage() {
         </Link>
       )}
 
-      <MonthClosing />
-
-      <Card className="sb-anim-item-in p-0">
-        <details open className="group">
-          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold">
-            Recorrido de una unidad <span className="text-[11px] font-normal text-sb-on-surface-variant">(clic para ocultar / mostrar)</span>
-          </summary>
-          <div className="border-t border-sb-outline-variant/40 px-4 py-4">
-            <ProcessRouteTabs />
-          </div>
-        </details>
+      {/* Nivel de servicio: una barra por mes frente a la meta; la tabla completa, al abrir el detalle */}
+      <Card className="sb-anim-item-in p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="text-sm font-semibold">A tiempo por mes</h3>
+          <span className="flex items-center gap-3 text-[11px] text-sb-on-surface-variant">
+            <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-sb-ontime" />cumple</span>
+            <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-sb-late" />bajo la meta</span>
+            <span className="flex items-center gap-1"><i className="w-3 border-t border-dashed border-sb-on-surface-variant" />meta {data.target}%</span>
+          </span>
+        </div>
+        <div className="relative flex h-40 items-end gap-1.5 sm:gap-3">
+          <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-sb-on-surface-variant/50" style={{ bottom: `calc(${data.target}% * 0.78 + 22px)` }} />
+          {monthStats.map(({ m, hsp }) => (
+            <div key={m} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-[11px] font-semibold tabular-nums">{fmtPct(hsp)}</span>
+              <motion.div initial={{ height: 0 }} animate={{ height: `${(hsp ?? 0) * 0.78}%` }} transition={{ duration: 0.7, delay: m * 0.03, ease: [0.22, 1, 0.36, 1] }}
+                className={cn("w-full max-w-12 rounded-t-lg", hsp !== null && hsp >= data.target ? "bg-sb-ontime" : "bg-sb-late/80")} />
+              <span className="text-[10px] text-sb-on-surface-variant">{MONTHS[m - 1].slice(0, 3)}</span>
+            </div>
+          ))}
+        </div>
       </Card>
 
-      <Card className="sb-anim-item-in overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sb-outline-variant/40 px-4 py-3">
-          <h3 className="text-sm font-semibold">Nivel de servicio por mes de facturación</h3>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-sb-on-surface-variant">
-            CL de PCL:
-            {data.centers.map((c) => (
-              <button key={c} className={`sbf-chip ${(cl ?? data.cl).includes(c) ? "active" : ""}`} onClick={() => setCl(toggle(cl ?? data.cl, c).sort())}>{c}</button>
-            ))}
-          </div>
+      <MonthClosing />
+
+      <Fold id="dash-servicio" title="Nivel de servicio por ruta y mes" summary={`Pucallpa ${fmtPct(pclPct)} · Yurimaguas ${fmtPct(yurPct)} · las dos rutas ${fmtPct(hspPct)}`}>
+        <div className="flex flex-wrap items-center gap-1.5 px-4 py-3 text-[11px] text-sb-on-surface-variant">
+          CL de PCL:
+          {data.centers.map((c) => (
+            <button key={c} className={`sbf-chip ${(cl ?? data.cl).includes(c) ? "active" : ""}`} onClick={() => setCl(toggle(cl ?? data.cl, c).sort())}>{c}</button>
+          ))}
         </div>
         <XScroll>
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead>
-              <tr className="border-b border-sb-outline-variant/40 text-[10px] uppercase tracking-wider text-sb-on-surface-variant/60">
+              <tr className="border-y border-sb-outline-variant/40 text-[10px] uppercase tracking-wider text-sb-on-surface-variant/60">
                 <th className="px-3 py-2.5 font-semibold">Mes</th>
                 <th className="px-3 py-2.5 text-right font-semibold">PCL a tiempo</th>
                 <th className="px-3 py-2.5 text-right font-semibold">PCL fuera</th>
@@ -297,59 +316,65 @@ export default function DashboardPage() {
           </table>
         </XScroll>
         <p className="border-t border-sb-outline-variant/40 px-4 py-2 text-[11px] text-sb-on-surface-variant/70">
-          HSP = promedio de PCL y YUR. Azul con ✓ = cumple la meta. Haz clic en un % para ver esas unidades.
+          HSP = promedio de PCL y YUR. Haz clic en un % para ver esas unidades.
         </p>
-      </Card>
+      </Fold>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-sb-on-surface-variant">
-        Meses en las tablas de estado:
-        {activeMonths.map((m) => (
-          <button key={m} className={`sbf-chip ${shownMonths.includes(m) ? "active" : ""}`} onClick={() => setMonths(toggle(shownMonths, m).sort((a, b) => a - b))}>
-            {MONTHS[m - 1]}
-          </button>
-        ))}
-        <button className="sbf-chip" onClick={() => setMonths(activeMonths)}>Todos</button>
-      </div>
-
-      <div className="grid gap-4 2xl:grid-cols-2">
-        {(["PCL", "YUR"] as const).map((site) => (
-          <Card key={site} className="sb-anim-table-in overflow-hidden">
-            <div className="flex items-center justify-between border-b border-sb-outline-variant/40 px-4 py-3">
-              <h3 className="text-sm font-semibold">{SITE_INFO[site].title} · unidades por estado</h3>
-              <Link href={`/units/${site.toLowerCase()}`} className="text-[11px] underline underline-offset-2">Ver módulo</Link>
-            </div>
-            <StatusPivot site={site} year={data.year} cells={site === "PCL" ? data.pcl : data.yur} months={shownMonths} />
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {(["PCL", "YUR"] as const).map((site) => {
-          const list = data.reasons.filter((r) => r.site === site);
-          const max = Math.max(1, ...list.map((r) => r.n));
-          const sum = list.reduce((t, r) => t + r.n, 0);
-          return (
-            <Card key={site} className="sb-anim-item-in p-5">
-              <h3 className="mb-1 text-sm font-semibold">{site} · motivos de demora</h3>
-              <p className="mb-4 text-[11px] text-sb-on-surface-variant/70">Unidades fuera de tiempo en {data.year}: {sum.toLocaleString()}</p>
-              {!list.length && <p className="text-xs text-sb-on-surface-variant/60">Sin unidades fuera de tiempo.</p>}
-              <div className="flex flex-col gap-2.5">
-                {list.map((r) => (
-                  <Link key={r.reason ?? "none"} href={drill(site, data.year, { service: "FUERA DE TIEMPO", reason: r.reason ?? "__none" })} className="group block">
-                    <div className="mb-1 flex justify-between text-xs">
-                      <span className="group-hover:underline">{r.reason ?? "Sin motivo"}</span>
-                      <span className="text-sb-on-surface-variant">{r.n.toLocaleString()} · {pct(r.n, sum)}%</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-sb-surface-container-highest">
-                      <div className="h-full rounded-full bg-sb-primary" style={{ width: `${(r.n / max) * 100}%` }} />
-                    </div>
-                  </Link>
-                ))}
+      <Fold id="dash-estados" title="Unidades por estado" summary="Cuántas hay en cada etapa por mes de facturación, en cada ruta">
+        <div className="flex flex-wrap items-center gap-1.5 px-4 py-3 text-[11px] text-sb-on-surface-variant">
+          Meses:
+          {activeMonths.map((m) => (
+            <button key={m} className={`sbf-chip ${shownMonths.includes(m) ? "active" : ""}`} onClick={() => setMonths(toggle(shownMonths, m).sort((a, b) => a - b))}>
+              {MONTHS[m - 1]}
+            </button>
+          ))}
+          <button className="sbf-chip" onClick={() => setMonths(activeMonths)}>Todos</button>
+        </div>
+        <div className="grid gap-4 border-t border-sb-outline-variant/40 p-3 2xl:grid-cols-2">
+          {(["PCL", "YUR"] as const).map((site) => (
+            <div key={site} className="overflow-hidden rounded-2xl border border-sb-outline-variant/40">
+              <div className="flex items-center justify-between border-b border-sb-outline-variant/40 px-4 py-2.5">
+                <h4 className="text-xs font-semibold">{SITE_INFO[site].title}</h4>
+                <Link href={`/units/${site.toLowerCase()}`} className="text-[11px] underline underline-offset-2">Ver módulo</Link>
               </div>
-            </Card>
-          );
-        })}
-      </div>
+              <StatusPivot site={site} year={data.year} cells={site === "PCL" ? data.pcl : data.yur} months={shownMonths} />
+            </div>
+          ))}
+        </div>
+      </Fold>
+
+      <Fold id="dash-motivos" title="Motivos de demora" summary={`${topReason("PCL")} · ${topReason("YUR")}`}>
+        <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
+          {(["PCL", "YUR"] as const).map((site) => {
+            const list = data.reasons.filter((r) => r.site === site);
+            const max = Math.max(1, ...list.map((r) => r.n));
+            const sum = list.reduce((t, r) => t + r.n, 0);
+            return (
+              <div key={site}>
+                <p className="mb-3 text-xs font-semibold">{SITE_INFO[site].title} <span className="font-normal text-sb-on-surface-variant">· {sum.toLocaleString()} fuera de tiempo</span></p>
+                {!list.length && <p className="text-xs text-sb-on-surface-variant/60">Sin unidades fuera de tiempo.</p>}
+                <div className="flex flex-col gap-2.5">
+                  {list.map((r) => (
+                    <Link key={r.reason ?? "none"} href={drill(site, data.year, { service: "FUERA DE TIEMPO", reason: r.reason ?? "__none" })} className="group block">
+                      <div className="mb-1 flex justify-between text-xs">
+                        <span className="group-hover:underline">{r.reason ?? "Sin motivo"}</span>
+                        <span className="text-sb-on-surface-variant">{r.n.toLocaleString()} · {pct(r.n, sum)}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-sb-surface-container-highest">
+                        <div className="h-full rounded-full bg-sb-primary" style={{ width: `${(r.n / max) * 100}%` }} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Fold>
+
+      <Fold id="dash-recorrido" title="Recorrido de una unidad" summary="Las etapas de cada moto, desde Iquitos hasta el dealer">
+        <div className="px-4 py-4"><ProcessRouteTabs /></div>
+      </Fold>
     </div>
   );
 }
