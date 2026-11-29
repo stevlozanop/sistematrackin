@@ -945,7 +945,11 @@ html[data-look="lumina"] .sb-card .sb-card { background: var(--sb-surface-contai
 /* Pestañas y filtros: franja blanca y la elegida como texto subrayado */
 html[data-look="lumina"] main .rounded-full.bg-sb-surface-container:is(.p-0\.5, .p-1) { background: var(--lu-pill) !important; border: 1px solid var(--lu-pill-line); padding: 3px 6px !important; }
 html[data-look="lumina"] main .rounded-full.bg-sb-surface-container > button[aria-pressed] { background: transparent !important; box-shadow: none !important; }
-html[data-look="lumina"] main .rounded-full.bg-sb-surface-container > button[aria-pressed="true"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; color: var(--sb-on-surface) !important; }
+/* La opción elegida es la misma píldora lima del menú (no un subrayado: así combina con los demás botones de Lumina) */
+html[data-look="lumina"] main .rounded-full.bg-sb-surface-container > button[aria-pressed="true"] {
+  background: var(--lu-lime) !important; color: var(--lu-lime-on) !important; text-decoration: none;
+  box-shadow: 0 6px 16px -10px color-mix(in oklab, var(--lu-lime) 90%, #000) !important;
+}
 /* Tablas: encabezado en una cápsula gris */
 html[data-look="lumina"] main thead tr { border-bottom-color: transparent !important; }
 html[data-look="lumina"] main thead th { background: var(--sb-surface-container); }
