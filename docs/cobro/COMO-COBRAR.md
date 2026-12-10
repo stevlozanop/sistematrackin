@@ -3,7 +3,7 @@
 > **En una frase:** la empresa paga **una vez** por la implementación y luego **una cuota mensual según cuántas
 > unidades mueve**. Sus clientes y dealers entran **gratis**. Si paga el año completo, **2 meses le salen de regalo**.
 
-Todo esto ya está funcionando en la consola de The Iceberg Labs: **Consola dev → Licencias**.
+Todo esto ya está funcionando en la consola de The Iceberg Labs: **Consola dev → Licencias** (sección «Planes y precios» y el «Cobro sugerido» de cada empresa).
 
 ![La página de Licencias](0-pagina-licencias.png)
 
@@ -25,7 +25,7 @@ que hace útil al sistema. Cobrar por volumen es más justo: una empresa chica p
 
 ### Los tres planes (precios en soles, **sin IGV**; en la factura se suma 18 %)
 
-![Cómo cobramos: los tres planes](1-como-cobramos.png)
+![Planes y precios: los tres planes](1-como-cobramos.png)
 
 | Plan | Al mes | Unidades incluidas | Cuentas del equipo | Mejoras incluidas | Implementación (una vez) |
 |---|---|---|---|---|---|
@@ -113,32 +113,40 @@ El sistema calcula los tres planes y sugiere (★) el que da la cuota más baja.
 
 ---
 
-## 4. Cómo cambiar los precios
+## 4. Cómo cambiar los precios (o crear planes nuevos)
 
-Todos los precios están en **un solo archivo**: [`src/lib/pricing.ts`](../../src/lib/pricing.ts).
+Desde la consola, sin tocar código: **Licencias → Planes y precios → «Editar planes»**.
 
-| Qué cambiar | Dónde |
-|---|---|
-| Precio, unidades, cuentas, horas e implementación de cada plan | `PLANS` |
-| Precio por unidad de más | `EXTRA_UNIT` (hoy 0.50) |
-| Precio por cuenta del equipo de más | `EXTRA_TEAM` (hoy 30) |
-| Precio de la hora a medida | `HOUR` (hoy 90) |
-| Meses que se pagan en el plan anual | `ANNUAL_MONTHS` (hoy 10) |
+- Cambia el **precio al mes**, las **unidades** y **cuentas del equipo** que incluye, las **horas de mejoras** y la
+  **implementación** de cada plan.
+- **Agrega** planes nuevos (hasta 8) o **quita** los que no uses, y cámbiales el nombre o la descripción.
+- Abajo, cambia el precio de la **unidad de más**, de la **cuenta del equipo de más**, de la **hora a medida** y cuántos
+  **meses se pagan en el plan anual**.
+- **«Guardar precios»** y listo. El cambio queda en el registro de la consola (quién y cuándo).
 
-Al cambiarlo y subirlo, la consola y el cotizador usan los nuevos precios. Las cuotas que **ya se aplicaron** a una
-empresa no cambian solas: hay que volver a darle «Aplicar a la licencia».
+![Editor de planes y precios](7-editar-planes.png)
+
+**¿Qué pasa con las empresas que ya pagan?** Su cuota **no cambia sola** (no se le sube el precio a nadie sin que lo
+decidas). Su tarjeta muestra un aviso, por ejemplo: *«Los precios cambiaron: hoy paga S/ 2,293 y con los precios actuales
+serían S/ 2,443»*, y con **«Actualizar cuota»** se le aplica el precio nuevo.
+
+> **Una sola vez en producción:** para poder guardar los planes, la base necesita una columna nueva. Corre
+> `npm run db:esquema`. Mientras no se corra, la consola muestra los precios de partida y avisa que falta ese paso.
+
+Los precios de partida (los que se usan si nunca se guardó nada) están en `src/lib/pricing.ts` (`DEFAULT_PRICING`).
 
 ---
 
 ## 5. Cómo se implementó
 
-No se tocó la base de datos (no hace falta correr `npm run db:esquema`). Se usa lo que la licencia ya tenía: plan,
+En la base solo se agregó una columna para guardar los planes (`platform.pricing`, con `npm run db:esquema`). Para el cobro se usa lo que la licencia ya tenía: plan,
 cuota, moneda, ciclo (mensual o anual), datos para pagar y cobros.
 
 | Archivo | Qué hace |
 |---|---|
-| `src/lib/pricing.ts` | La lista de precios, la fórmula (`quote`), el plan más barato (`bestPlan`) y el formato en soles. |
-| `src/components/dev/PriceQuote.tsx` | La sección «Cómo cobramos» (`PriceList`) y el cotizador de cada empresa (`PriceQuote`). |
+| `src/lib/pricing.ts` | Los precios de partida, la fórmula (`quote`), el plan más barato (`bestPlan`), la revisión de lo que se guarda (`cleanPricing`) y el formato en soles. |
+| `src/lib/pricing-db.ts` y `src/app/api/dev/pricing/route.ts` | Leen y guardan los planes y precios editados (columna `platform.pricing`). |
+| `src/components/dev/PriceQuote.tsx` | La sección «Planes y precios» (`PriceList`), su editor (`PlanEditor`) y el cotizador de cada empresa (`PriceQuote`). |
 | `src/app/(app)/dev/licenses/page.tsx` | Pone las dos piezas en la página de Licencias. «Aplicar» guarda el plan (acción `update`) y la cuota (acción `billing`). |
 | `src/app/api/dev/licenses/route.ts` | Además de lo que ya daba, entrega el uso: unidades al mes (promedio de 3 meses) y cuentas del equipo y de clientes de cada empresa. |
 | `src/components/dev/LicenseBilling.tsx` | Al abrir «Nuevo cobro» o «Cuota y datos», toma la cuota vigente (la que se acaba de aplicar). |

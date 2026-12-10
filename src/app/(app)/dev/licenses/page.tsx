@@ -11,7 +11,7 @@ import { LiveDot, useLive } from "@/components/dev/DevKit";
 import { notifyData } from "@/components/UploadCenter";
 import { Fold } from "@/components/Fold";
 import { PriceList, PriceQuote } from "@/components/dev/PriceQuote";
-import { soles } from "@/lib/pricing";
+import { DEFAULT_PRICING, soles, type Pricing } from "@/lib/pricing";
 import { cn } from "@/lib/cn";
 
 type Lic = {
@@ -42,13 +42,14 @@ async function send(body: Record<string, unknown>) {
 
 /** Consola The Iceberg Labs · Licencias: activar, suspender, vencimiento y cupo de cuentas de cada empresa, en tiempo real. */
 export default function DevLicenses() {
-  const { data, at } = useLive<{ companies: Lic[]; events: Ev[]; payments: Record<number, Pay[]>; unitsPerMonth: number }>("/api/dev/licenses", 5000);
+  const { data, at } = useLive<{ companies: Lic[]; events: Ev[]; payments: Record<number, Pay[]>; unitsPerMonth: number; pricing: Pricing; pricingSaved: boolean; pricingReady: boolean }>("/api/dev/licenses", 5000);
   const [ask, setAsk] = useState<{ lic: Lic; action: "suspend" | "activate" } | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<Lic | null>(null);
 
   if (!data) return <div className="p-6 text-sm text-sb-on-surface-variant">Cargando licencias…</div>;
+  const pricing = data.pricing ?? DEFAULT_PRICING;
 
   const confirm = async () => {
     if (!ask) return;
@@ -75,8 +76,9 @@ export default function DevLicenses() {
         <LiveDot at={at} />
       </PageTitle>
 
-      <Fold id="dev-precios" title="Cómo cobramos" summary="Implementación (una vez) + suscripción mensual por volumen · clientes y dealers gratis · pago anual con 2 meses de regalo">
-        <PriceList />
+      <Fold id="dev-precios" title="Planes y precios"
+        summary={`${pricing.plans.map((p) => `${p.name} ${soles(p.monthly)}`).join(" · ")} al mes + IGV · clientes y dealers gratis`}>
+        <PriceList pricing={pricing} saved={!!data.pricingSaved} ready={!!data.pricingReady} onSaved={notifyData} />
       </Fold>
 
       {!data.companies.length && <Card className="p-8 text-center text-sm text-sb-on-surface-variant">Todavía no hay empresas. Créalas en Empresas.</Card>}
@@ -113,7 +115,7 @@ export default function DevLicenses() {
                   </div>
                 ) : null}
                 {l.note && <p className="rounded-xl bg-sb-surface-container-low px-3 py-2 text-[11px] text-sb-on-surface-variant">Nota: {l.note}</p>}
-                <PriceQuote usage={{ unitsPerMonth: data.unitsPerMonth ?? 0, team: l.team ?? 0, clients: l.clients ?? 0 }}
+                <PriceQuote key={`${l.id}-${JSON.stringify(pricing.plans.map((p) => p.name))}`} pricing={pricing} usage={{ unitsPerMonth: data.unitsPerMonth ?? 0, team: l.team ?? 0, clients: l.clients ?? 0 }}
                   current={{ plan: l.plan, fee: l.fee === null ? null : Number(l.fee), cycle: l.cycle }}
                   onApply={async ({ plan, fee, cycle }) => {
                     // El plan y la cuota se guardan en la licencia, sin tocar su vencimiento, cupo, nota ni datos de pago

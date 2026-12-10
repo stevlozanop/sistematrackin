@@ -274,6 +274,8 @@ CREATE TABLE IF NOT EXISTS platform (
   maintenance_by    integer REFERENCES users(id) ON DELETE SET NULL
 );
 INSERT INTO platform (id) VALUES (1) ON CONFLICT DO NOTHING;
+-- Planes y precios de System Tracking (los edita The Iceberg Labs en Licencias → Planes y precios). Vacío = los de src/lib/pricing.ts
+ALTER TABLE platform ADD COLUMN IF NOT EXISTS pricing jsonb;
 -- Cerrar sesiones: las sesiones iniciadas antes de esta hora quedan cerradas (tiene que volver a entrar)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_after timestamp(0);
 -- Seguridad: cuentas suspendidas (no pueden entrar), cambio de contraseña obligatorio y doble verificación (app de códigos)

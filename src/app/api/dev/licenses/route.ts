@@ -3,6 +3,7 @@ import { query, tx } from "@/lib/db";
 import { guard } from "@/lib/guard";
 import { companyAdmins, money, notifyCharge, notifyConfirmed, paymentsOf } from "@/lib/billing";
 import { pushLater, pushToUsers } from "@/lib/push";
+import { loadPricing } from "@/lib/pricing-db";
 
 /**
  * Consola The Iceberg Labs · Licencias de cada empresa (transportista).
@@ -47,7 +48,8 @@ export async function GET() {
     `SELECT ROUND(COUNT(*) / 3.0)::int AS avg FROM units WHERE billing_date >= (SELECT MAX(billing_date) FROM units) - INTERVAL '3 months'`);
   const unitsPerMonth = Number(vol?.avg) || Number(last?.avg) || 0;
   const payments = Object.fromEntries(await Promise.all((companies as { id: number }[]).map(async (c) => [c.id, await paymentsOf(c.id, 24)])));
-  return NextResponse.json({ companies, events, payments, unitsPerMonth });
+  const { pricing, saved, ready } = await loadPricing();
+  return NextResponse.json({ companies, events, payments, unitsPerMonth, pricing, pricingSaved: saved, pricingReady: ready });
 }
 
 export async function POST(req: Request) {
