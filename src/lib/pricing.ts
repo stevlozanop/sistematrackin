@@ -55,4 +55,8 @@ export function quote(plan: Plan, u: Usage): Quote {
 
 /** El plan que le sale más barato a la empresa con su uso real */
 export const bestPlan = (u: Usage) => PLANS.map((p) => quote(p, u)).sort((a, b) => a.monthly - b.monthly)[0];
-export const soles = (n: number) => `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+/** S/ 1,200 · S/ 0.50 · S/ 1,092.50 (céntimos solo cuando los hay, y siempre con dos cifras) */
+export const soles = (n: number) => {
+  const d = Number.isInteger(Math.round(n * 100) / 100) ? 0 : 2;
+  return `S/ ${n.toLocaleString("es-PE", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+};

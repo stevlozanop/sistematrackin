@@ -68,8 +68,8 @@ export function LicenseBilling({ companyId, company, billing, payments }: { comp
         <span className="text-[11px] text-sb-on-surface-variant">{billing.fee !== null ? `${money(billing.fee, billing.currency)} ${billing.cycle === "anual" ? "al año" : "al mes"}` : "Cuota sin definir"}</span>
         {reported > 0 && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">{reported} por confirmar</span>}
         <span className="grid w-full grid-cols-2 gap-1.5 sm:ml-auto sm:flex sm:w-auto">
-          <Button size="sm" variant="ghost" className="w-full rounded-full sm:w-auto" onPress={() => setMode(mode === "setup" ? null : "setup")}><Settings2 className="h-3.5 w-3.5" /> Cuota y datos</Button>
-          <Button size="sm" variant="secondary" className="w-full rounded-full sm:w-auto" onPress={() => { setCharge((c) => ({ ...c, period: sug.period, dueOn: sug.due, amount: c.amount || (billing.fee ? String(billing.fee) : "") })); setMode(mode === "charge" ? null : "charge"); }}><Plus className="h-3.5 w-3.5" /> Nuevo cobro</Button>
+          <Button size="sm" variant="ghost" className="w-full rounded-full sm:w-auto" onPress={() => { setSetup({ fee: billing.fee === null ? "" : String(billing.fee), currency: billing.currency, cycle: billing.cycle, payInfo: billing.pay_info ?? "" }); setMode(mode === "setup" ? null : "setup"); }}><Settings2 className="h-3.5 w-3.5" /> Cuota y datos</Button>
+          <Button size="sm" variant="secondary" className="w-full rounded-full sm:w-auto" onPress={() => { setCharge((c) => ({ ...c, period: sug.period, dueOn: sug.due, currency: billing.currency, amount: billing.fee ? String(billing.fee) : c.amount })); setMode(mode === "charge" ? null : "charge"); }}><Plus className="h-3.5 w-3.5" /> Nuevo cobro</Button>
         </span>
       </div>
 
