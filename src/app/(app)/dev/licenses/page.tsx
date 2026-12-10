@@ -9,9 +9,9 @@ import { Card, PageTitle } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LiveDot, useLive } from "@/components/dev/DevKit";
 import { notifyData } from "@/components/UploadCenter";
-import { Fold } from "@/components/Fold";
 import { PriceList, PriceQuote } from "@/components/dev/PriceQuote";
-import { DEFAULT_PRICING, soles, type Pricing } from "@/lib/pricing";
+import { DEFAULT_PRICING, quote, soles, type Pricing } from "@/lib/pricing";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
 
 type Lic = {
@@ -42,6 +42,10 @@ async function send(body: Record<string, unknown>) {
 
 /** Consola The Iceberg Labs · Licencias: activar, suspender, vencimiento y cupo de cuentas de cada empresa, en tiempo real. */
 export default function DevLicenses() {
+  // Una sola opción en el menú, con dos pestañas: Licencias (empresas, cobro y pagos) y Planes y precios
+  const sp = useSearchParams(), router = useRouter(), pathname = usePathname();
+  const tab = sp.get("tab") === "planes" ? "planes" : "licencias";
+  const goTab = (t: "licencias" | "planes") => router.replace(t === "planes" ? `${pathname}?tab=planes` : pathname, { scroll: false });
   const { data, at } = useLive<{ companies: Lic[]; events: Ev[]; payments: Record<number, Pay[]>; unitsPerMonth: number; pricing: Pricing; pricingSaved: boolean; pricingReady: boolean }>("/api/dev/licenses", 5000);
   const [ask, setAsk] = useState<{ lic: Lic; action: "suspend" | "activate" } | null>(null);
   const [reason, setReason] = useState("");
@@ -72,14 +76,52 @@ export default function DevLicenses() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageTitle title="Licencias" sub="La licencia de cada empresa decide si su gente (y la de sus consorcios y clientes) puede entrar. Suspender o vencer corta el acceso en segundos; reactivar lo devuelve solo.">
+      <PageTitle title="Licencias y planes" sub="La licencia de cada empresa decide si su gente (y la de sus consorcios y clientes) puede entrar, y cuánto paga. En «Planes y precios» se cambian los planes; en «Licencias», el plan, la cuota y los pagos de cada empresa.">
         <LiveDot at={at} />
       </PageTitle>
 
-      <Fold id="dev-precios" title="Planes y precios"
-        summary={`${pricing.plans.map((p) => `${p.name} ${soles(p.monthly)}`).join(" · ")} al mes + IGV · clientes y dealers gratis`}>
-        <PriceList pricing={pricing} saved={!!data.pricingSaved} ready={!!data.pricingReady} onSaved={notifyData} />
-      </Fold>
+      <div className="flex w-fit rounded-full bg-sb-surface-container p-0.5" role="group" aria-label="Secciones">
+        {([["licencias", "Licencias", data.companies.length], ["planes", "Planes y precios", pricing.plans.length]] as const).map(([k, label, n]) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => goTab(k)}
+            className={cn("sb-pill flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold", tab === k ? "bg-sb-surface text-sb-on-surface shadow-sm" : "text-sb-on-surface-variant hover:text-sb-on-surface")}>
+            {label}<span className="tabular-nums opacity-60">{n}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === "planes" ? (
+        <>
+          <Card className="overflow-hidden p-0">
+            <PriceList pricing={pricing} saved={!!data.pricingSaved} ready={!!data.pricingReady} onSaved={notifyData} />
+          </Card>
+          <Card className="overflow-hidden p-0">
+            <div className="border-b border-sb-outline-variant/40 px-4 py-3">
+              <h3 className="text-sm font-semibold">Qué plan tiene cada empresa</h3>
+              <p className="text-[11px] text-sb-on-surface-variant">Si un precio cambió, su cuota queda desactualizada hasta que se la actualices en «Licencias».</p>
+            </div>
+            {data.companies.map((l) => {
+              const plan = pricing.plans.find((p) => p.name === l.plan);
+              const usage = { unitsPerMonth: data.unitsPerMonth ?? 0, team: l.team ?? 0, clients: l.clients ?? 0 };
+              const q = plan ? quote(plan, usage, pricing) : null;
+              const now = q ? (l.cycle === "anual" ? q.annual : q.monthly) : null;
+              const fee = l.fee === null ? null : Number(l.fee);
+              const st = fee === null ? { t: "Sin cuota", c: "bg-sb-surface-container-high text-sb-on-surface-variant" }
+                : !plan ? { t: "Plan que ya no existe", c: "bg-amber-500/15 text-amber-700 dark:text-amber-400" }
+                : now !== fee ? { t: `Desactualizada · hoy sería ${soles(now!)}`, c: "bg-amber-500/15 text-amber-700 dark:text-amber-400" }
+                : { t: "Al día con los precios", c: "bg-sb-ontime-soft text-sb-ontime" };
+              return (
+                <div key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-sb-outline-variant/20 px-4 py-3 text-xs last:border-0">
+                  <span className="min-w-0 flex-1 basis-40"><b className="block truncate text-sm">{l.name}</b><span className="text-sb-on-surface-variant">Plan {l.plan}</span></span>
+                  <span className="tabular-nums">{fee === null ? "—" : `${soles(fee)} ${l.cycle === "anual" ? "al año" : "al mes"}`}</span>
+                  <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", st.c)}>{st.t}</span>
+                  <button type="button" onClick={() => goTab("licencias")} className="sb-pill rounded-full border border-sb-outline-variant px-3 py-1 text-[11px] font-semibold hover:border-sb-on-surface">Ver licencia</button>
+                </div>
+              );
+            })}
+            {!data.companies.length && <p className="px-4 py-6 text-center text-xs text-sb-on-surface-variant">Todavía no hay empresas.</p>}
+          </Card>
+        </>
+      ) : (<>
 
       {!data.companies.length && <Card className="p-8 text-center text-sm text-sb-on-surface-variant">Todavía no hay empresas. Créalas en Empresas.</Card>}
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
@@ -150,6 +192,7 @@ export default function DevLicenses() {
           </div>
         )) : <p className="py-4 text-center text-xs text-sb-on-surface-variant">Sin cambios todavía.</p>}
       </Card>
+      </>)}
 
       <ConfirmDialog
         open={!!ask} busy={busy} onCancel={() => { setAsk(null); setReason(""); }} onConfirm={confirm}

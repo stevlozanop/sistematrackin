@@ -3,7 +3,7 @@
 > **En una frase:** la empresa paga **una vez** por la implementación y luego **una cuota mensual según cuántas
 > unidades mueve**. Sus clientes y dealers entran **gratis**. Si paga el año completo, **2 meses le salen de regalo**.
 
-Todo esto ya está funcionando en la consola de The Iceberg Labs: **Consola dev → Licencias** (sección «Planes y precios» y el «Cobro sugerido» de cada empresa).
+Todo esto ya está funcionando en la consola de The Iceberg Labs: **Consola dev → Licencias y planes** (sección «Planes y precios» y el «Cobro sugerido» de cada empresa).
 
 ![La página de Licencias](0-pagina-licencias.png)
 
@@ -115,7 +115,7 @@ El sistema calcula los tres planes y sugiere (★) el que da la cuota más baja.
 
 ## 4. Cómo cambiar los precios (o crear planes nuevos)
 
-Desde la consola, sin tocar código: **Licencias → Planes y precios → «Editar planes»**.
+Desde la consola, sin tocar código: **Licencias y planes → pestaña «Planes y precios» → «Editar planes»**.
 
 - Cambia el **precio al mes**, las **unidades** y **cuentas del equipo** que incluye, las **horas de mejoras** y la
   **implementación** de cada plan.

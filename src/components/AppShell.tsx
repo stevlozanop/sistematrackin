@@ -186,7 +186,7 @@ const DEV_SECTIONS: Section[] = [
     title: "Clientes de la plataforma",
     items: [
       { title: "Empresas", href: "/companies", icon: Building2 },
-      { title: "Licencias", href: "/dev/licenses", icon: KeyRound, badge: "licenses" },
+      { title: "Licencias y planes", href: "/dev/licenses", icon: KeyRound, badge: "licenses" },
     ],
   },
 ];
