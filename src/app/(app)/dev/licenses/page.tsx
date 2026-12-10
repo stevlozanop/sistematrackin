@@ -9,6 +9,9 @@ import { Card, PageTitle } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LiveDot, useLive } from "@/components/dev/DevKit";
 import { notifyData } from "@/components/UploadCenter";
+import { Fold } from "@/components/Fold";
+import { PriceList, PriceQuote } from "@/components/dev/PriceQuote";
+import { soles } from "@/lib/pricing";
 import { cn } from "@/lib/cn";
 
 type Lic = {
@@ -16,7 +19,7 @@ type Lic = {
   starts_at: string | null; expires_at: string | null; days_left: number | null; max_users: number | null; note: string | null;
   registered: boolean; updated_at: string | null; updated_by: string | null; accounts: number; online: number;
   consortia: number; consortia_names: string | null; last_seen: string | null;
-  fee: number | null; currency: string; cycle: string; pay_info: string | null;
+  fee: number | null; currency: string; cycle: string; pay_info: string | null; team: number; clients: number;
 };
 type Ev = { id: number; company: string; action: string; detail: string | null; user: string | null; at: string };
 
@@ -39,7 +42,7 @@ async function send(body: Record<string, unknown>) {
 
 /** Consola The Iceberg Labs · Licencias: activar, suspender, vencimiento y cupo de cuentas de cada empresa, en tiempo real. */
 export default function DevLicenses() {
-  const { data, at } = useLive<{ companies: Lic[]; events: Ev[]; payments: Record<number, Pay[]> }>("/api/dev/licenses", 5000);
+  const { data, at } = useLive<{ companies: Lic[]; events: Ev[]; payments: Record<number, Pay[]>; unitsPerMonth: number }>("/api/dev/licenses", 5000);
   const [ask, setAsk] = useState<{ lic: Lic; action: "suspend" | "activate" } | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,6 +74,10 @@ export default function DevLicenses() {
       <PageTitle title="Licencias" sub="La licencia de cada empresa decide si su gente (y la de sus consorcios y clientes) puede entrar. Suspender o vencer corta el acceso en segundos; reactivar lo devuelve solo.">
         <LiveDot at={at} />
       </PageTitle>
+
+      <Fold id="dev-precios" title="Cómo cobramos" summary="Implementación (una vez) + suscripción mensual por volumen · clientes y dealers gratis · pago anual con 2 meses de regalo">
+        <PriceList />
+      </Fold>
 
       {!data.companies.length && <Card className="p-8 text-center text-sm text-sb-on-surface-variant">Todavía no hay empresas. Créalas en Empresas.</Card>}
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
@@ -106,6 +113,15 @@ export default function DevLicenses() {
                   </div>
                 ) : null}
                 {l.note && <p className="rounded-xl bg-sb-surface-container-low px-3 py-2 text-[11px] text-sb-on-surface-variant">Nota: {l.note}</p>}
+                <PriceQuote usage={{ unitsPerMonth: data.unitsPerMonth ?? 0, team: l.team ?? 0, clients: l.clients ?? 0 }}
+                  current={{ plan: l.plan, fee: l.fee === null ? null : Number(l.fee), cycle: l.cycle }}
+                  onApply={async ({ plan, fee, cycle }) => {
+                    // El plan y la cuota se guardan en la licencia, sin tocar su vencimiento, cupo, nota ni datos de pago
+                    const a = await send({ companyId: l.id, action: "update", plan, expiresAt: l.expires_at, maxUsers: l.max_users, note: l.note ?? "" });
+                    const b = a && await send({ companyId: l.id, action: "billing", fee, currency: "PEN", cycle, payInfo: l.pay_info ?? "" });
+                    if (b) toast.success(`${l.name}: plan ${plan}, ${soles(fee)} ${cycle === "anual" ? "al año" : "al mes"} + IGV`, { description: "Ya puedes crear el cobro del periodo abajo." });
+                    return !!b;
+                  }} />
                 <LicenseBilling companyId={l.id} company={l.name} payments={data.payments?.[l.id] ?? []}
                   billing={{ fee: l.fee === null ? null : Number(l.fee), currency: l.currency, cycle: l.cycle, pay_info: l.pay_info }} />
 

@@ -26,7 +26,10 @@ export async function GET() {
          (SELECT COUNT(*) FROM users u JOIN companies c ON c.id = u.company_id WHERE COALESCE(c.parent_id, c.id) = r.id AND u.last_seen > NOW() - INTERVAL 60 SECOND)::int AS online,
          (SELECT COUNT(*) FROM companies c WHERE c.parent_id = r.id)::int AS consortia,
          (SELECT string_agg(c.name::text, ', ' ORDER BY c.name) FROM companies c WHERE c.parent_id = r.id) AS consortia_names,
-         to_char((SELECT MAX(u.last_seen) FROM users u JOIN companies c ON c.id = u.company_id WHERE COALESCE(c.parent_id, c.id) = r.id), 'YYYY-MM-DD HH24:MI') AS last_seen
+         to_char((SELECT MAX(u.last_seen) FROM users u JOIN companies c ON c.id = u.company_id WHERE COALESCE(c.parent_id, c.id) = r.id), 'YYYY-MM-DD HH24:MI') AS last_seen,
+         -- Para cotizar: su equipo (supervisores y encargados) y las cuentas de sus clientes (consorcios y dealers, gratis)
+         (SELECT COUNT(*) FROM users u WHERE u.company_id = r.id AND u.role IN ('admin', 'operator'))::int AS team,
+         (SELECT COUNT(*) FROM users u JOIN companies c ON c.id = u.company_id WHERE c.parent_id = r.id)::int AS clients
        FROM companies r LEFT JOIN licenses l ON l.company_id = r.id LEFT JOIN users ub ON ub.id = l.updated_by
        WHERE r.kind = 'transport' ORDER BY r.name`,
     ),
@@ -35,8 +38,16 @@ export async function GET() {
        FROM license_events e JOIN companies c ON c.id = e.company_id LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 40`,
     ),
   ]);
+  // Volumen: unidades facturadas por mes (promedio de los últimos 3 meses completos). Hoy las unidades son de una sola
+  // empresa de transporte, así que es el volumen de cada una.
+  const [vol] = await query<{ avg: number | null }>(
+    `SELECT ROUND(COUNT(*) / 3.0)::int AS avg FROM units
+     WHERE billing_date >= (date_trunc('month', CURRENT_DATE) - INTERVAL '3 months') AND billing_date < date_trunc('month', CURRENT_DATE)`);
+  const [last] = await query<{ avg: number | null }>(
+    `SELECT ROUND(COUNT(*) / 3.0)::int AS avg FROM units WHERE billing_date >= (SELECT MAX(billing_date) FROM units) - INTERVAL '3 months'`);
+  const unitsPerMonth = Number(vol?.avg) || Number(last?.avg) || 0;
   const payments = Object.fromEntries(await Promise.all((companies as { id: number }[]).map(async (c) => [c.id, await paymentsOf(c.id, 24)])));
-  return NextResponse.json({ companies, events, payments });
+  return NextResponse.json({ companies, events, payments, unitsPerMonth });
 }
 
 export async function POST(req: Request) {
